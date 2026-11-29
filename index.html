@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Down & Dist">
+<meta name="theme-color" content="#000000">
+<style>
+html { box-sizing: border-box; background: #000;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+[hidden] { display: none !important; }
+</style>
+<title>Football Down & Distance</title>
+<style>
+/* Layout: one screen, no scrolling. Portrait stacks the scoreboard over the controls;
+   a phone on its side puts the scoreboard left and the controls right. Single dark look. */
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --fg: #fff;
+  --gold: #FFDD00;
+  --red: #FF2B2B;
+  --on: #9c9c9c;
+  --key: #252525;
+  --line: #555;
+  --mute: #aaa;
+  --ink: #000;
+  --face: Arial, Helvetica, sans-serif;
+}
+* { box-sizing: border-box; touch-action: manipulation; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--face);
+  text-align: center;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+.app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ---------- scoreboard ---------- */
+.scoreboard {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+#downDistance {
+  color: var(--red);
+  font-size: var(--d, 16vw);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  line-height: 1.05;
+}
+.divider { border-top: 2px solid var(--line); margin: 10px 0; }
+.ball-label {
+  font-size: var(--l, 4vw);
+  font-weight: bold;
+  letter-spacing: 0.4em;
+  margin-right: -0.4em;
+}
+#yardLine {
+  color: var(--gold);
+  font-size: var(--y, 14vw);
+  font-weight: 900;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+.probe {
+  position: absolute; left: -9999px; top: 0; visibility: hidden;
+  font: 900 100px var(--face); white-space: nowrap;
+}
+
+/* ---------- controls ---------- */
+.controls {
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.row { display: flex; gap: 8px; }
+button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 50px;
+  background: var(--key);
+  color: var(--fg);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 4px;
+  font: bold 20px var(--face);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button.active { background: var(--on); color: var(--ink); border-color: var(--on); }
+button:active { opacity: 0.6; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--mute); outline-offset: 2px; }
+.label {
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  margin-top: 4px;
+}
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  background: transparent;
+  accent-color: var(--on);
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--line); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 32px; height: 32px; margin-top: -12px;
+  border-radius: 50%; background: var(--on); border: 2px solid var(--ink);
+}
+input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--line); }
+input[type="range"]::-moz-range-thumb {
+  width: 30px; height: 30px; border-radius: 50%; background: var(--on); border: 2px solid var(--ink);
+}
+
+/* short portrait screens: tighten the keys so everything still fits */
+@media (orientation: portrait) and (max-height: 640px) {
+  button { min-height: 44px; font-size: 18px; }
+  .controls, .row { gap: 6px; }
+}
+
+/* a phone on its side: scoreboard left, controls right */
+@media (orientation: landscape) and (max-height: 560px) {
+  .app {
+    height: 100%;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 16px;
+    padding-block: 6px;
+  }
+  .scoreboard { flex: 1.35 1 0; }
+  .controls {
+    flex: 1 1 0;
+    justify-content: center;
+    gap: 5px;
+    margin: 0;
+    overflow-y: auto;
+  }
+  .row { gap: 6px; }
+  button { min-height: 44px; font-size: 16px; padding: 4px 2px; }
+  .label { font-size: 11px; margin-top: 0; }
+  .divider { margin: 6px 0; }
+  input[type="range"] { height: 32px; }
+}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <div class="scoreboard" id="board">
+    <div id="downDistance">1ST &amp; 10</div>
+    <div class="divider"></div>
+    <div class="ball-label">BALL ON</div>
+    <div id="yardLine">OWN 20</div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <button id="down1" type="button">1ST</button>
+      <button id="down2" type="button">2ND</button>
+      <button id="down3" type="button">3RD</button>
+      <button id="down4" type="button">4TH</button>
+    </div>
+
+    <div class="label">DISTANCE</div>
+    <div class="row">
+      <button id="distM5" type="button">−5</button>
+      <button id="distM1" type="button">−1</button>
+      <button id="distP1" type="button">+1</button>
+      <button id="distP5" type="button">+5</button>
+    </div>
+    <div class="row">
+      <button id="firstButton" class="reset" type="button">FIRST &amp; 10</button>
+      <button id="goalButton" type="button">&amp; GOAL</button>
+    </div>
+
+    <div class="label">YARD LINE</div>
+    <div class="row">
+      <button id="ownButton" type="button">OWN</button>
+      <button id="oppButton" type="button">OPPONENT</button>
+    </div>
+    <div class="row">
+      <button id="yardM5" type="button">−5</button>
+      <button id="yardM1" type="button">−1</button>
+      <button id="yardP1" type="button">+1</button>
+      <button id="yardP5" type="button">+5</button>
+    </div>
+    <input type="range" id="yardSlider" min="1" max="99" value="20" aria-label="Yard line">
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = "downDistance:state";
+const downNames = ["", "1ST", "2ND", "3RD", "4TH"];
+
+let s = { down: 1, distance: 10, yardLine: 20, side: "OWN", goal: false, ltg: 30 };
+
+function load(saved) {
+  if (!saved || typeof saved !== "object") return;
+  if (saved.down >= 1 && saved.down <= 4) s.down = saved.down | 0;
+  if (saved.distance >= 1 && saved.distance <= 99) s.distance = saved.distance | 0;
+  if (saved.yardLine >= 1 && saved.yardLine <= 50) s.yardLine = saved.yardLine | 0;
+  if (saved.side === "OWN" || saved.side === "OPP") s.side = saved.side;
+  const p = s.side === "OPP" ? 100 - s.yardLine : s.yardLine;
+  if (saved.ltg >= 2 && saved.ltg <= 100) s.ltg = saved.ltg | 0;
+  else s.ltg = saved.goal ? 100 : Math.min(100, p + s.distance);
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+
+/* ---- sizing: the two big lines fill the scoreboard's width, whichever way the phone is held ---- */
+const board = $("board");
+const sideways = matchMedia("(orientation: landscape) and (max-height: 560px)");
+const probe = document.createElement("span");
+probe.className = "probe";
+document.body.appendChild(probe);
+function em(text, spacing) {           // width of text in ems
+  probe.style.letterSpacing = spacing;
+  probe.textContent = text;
+  return probe.getBoundingClientRect().width / 100;
+}
+function fit() {
+  const W = board.clientWidth;
+  if (!W) return;
+  const H = sideways.matches ? board.clientHeight : window.innerHeight * 0.44;
+  // sized for the widest text each line can show, so nothing jumps as numbers change
+  const rd = em(s.goal ? "2ND & GOAL" : "2ND & 00", "-0.05em");
+  const ry = em("OWN 00", "0");
+  const L = Math.max(11, Math.min(22, W * 0.04));
+  const gaps = sideways.matches ? 16 : 24;
+  const d = Math.max(24, Math.min(W / rd, (H - L - gaps) / 2.04));
+  const y = Math.min(W / ry, d * 0.9);
+  board.style.setProperty("--d", d.toFixed(1) + "px");
+  board.style.setProperty("--y", y.toFixed(1) + "px");
+  board.style.setProperty("--l", L.toFixed(1) + "px");
+}
+
+function updateDisplay() {
+  derive();
+  $("downDistance").textContent = downNames[s.down] + " & " + (s.goal ? "GOAL" : s.distance);
+  $("yardLine").textContent = s.yardLine === 50 ? "50" : s.side + " " + s.yardLine;
+  $("yardSlider").value = s.side === "OPP" ? 100 - s.yardLine : s.yardLine;
+  for (let i = 1; i <= 4; i++) $("down" + i).classList.toggle("active", s.down === i);
+  $("ownButton").classList.toggle("active", s.side === "OWN");
+  $("oppButton").classList.toggle("active", s.side === "OPP");
+  $("goalButton").classList.toggle("active", s.goal);
+  fit();
+  save();
+}
+
+let burst = null;   // the stretch of yard-line taps that make up one new spot
+const PLAY_GAP = 10000;   // ms of quiet that separates one play from the next
+let lastTouch = Date.now();   // last time the down or distance was set by hand
+function setDown(v) { burst = null; lastTouch = Date.now(); s.down = v; updateDisplay(); }
+
+// The field as one line: 1 is your own 1, 50 is midfield, 99 is the opponent's 1.
+// Plus always moves the ball forward, so past midfield the yard number counts down.
+// s.ltg is the line to gain on that same line; 100 is the goal line.
+function fieldPos() { return s.side === "OPP" ? 100 - s.yardLine : s.yardLine; }
+function place(p) {
+  if (p > 50) { s.side = "OPP"; s.yardLine = 100 - p; }
+  else { s.side = "OWN"; s.yardLine = p; }
+}
+// distance is never typed in: it is whatever lies between the ball and the line to gain
+function derive() {
+  const p = fieldPos();
+  s.ltg = Math.max(p + 1, Math.min(100, s.ltg));
+  s.goal = s.ltg >= 100;
+  s.distance = s.ltg - p;
+}
+// A gain is a gain whichever row it is tapped on: the distance buttons move the ball
+// exactly as the yard-line buttons do, so the down, distance and spot never disagree.
+function changeDistance(n) { setFieldPos(fieldPos() + n); }
+function firstDown() { burst = null; lastTouch = Date.now(); s.down = 1; s.ltg = Math.min(100, fieldPos() + 10); updateDisplay(); }
+function toggleGoal() { burst = null; lastTouch = Date.now(); s.ltg = s.goal ? Math.min(100, fieldPos() + 10) : 100; updateDisplay(); }
+function setSide(v) {
+  if (v === s.side) return;
+  burst = null; lastTouch = Date.now();
+  const d = s.goal ? null : s.distance;
+  s.side = v;
+  s.ltg = d === null ? 100 : Math.min(100, fieldPos() + d);
+  updateDisplay();
+}
+function setFieldPos(p) {
+  p = Math.max(1, Math.min(99, p));
+  // Yard-line taps less than PLAY_GAP apart are one spot being dialled in. The first tap
+  // after a longer quiet spell is a new play: it uses up a down unless it reaches the
+  // sticks, which are judged against where the chains stood when the dialling started.
+  // Fixing the down or distance by hand just before does not count as a quiet spell.
+  const now = Date.now();
+  if (!burst || now - burst.t > PLAY_GAP)
+    burst = { down: s.down, ltg: s.ltg, pos: fieldPos(), play: now - lastTouch > PLAY_GAP };
+  burst.t = now;
+  place(p);
+  if (p >= burst.ltg) { s.down = 1; s.ltg = Math.min(100, p + 10); }
+  else {
+    s.ltg = burst.ltg;
+    s.down = burst.play && p !== burst.pos ? Math.min(4, burst.down + 1) : burst.down;
+  }
+  updateDisplay();
+}
+function changeYardLine(n) { setFieldPos(fieldPos() + n); }
+function setYardLine(v) { setFieldPos(Number(v)); }
+
+for (let i = 1; i <= 4; i++) $("down" + i).addEventListener("click", () => setDown(i));
+[["distM5", -5], ["distM1", -1], ["distP1", 1], ["distP5", 5]]
+  .forEach(([id, n]) => $(id).addEventListener("click", () => changeDistance(n)));
+[["yardM5", -5], ["yardM1", -1], ["yardP1", 1], ["yardP5", 5]]
+  .forEach(([id, n]) => $(id).addEventListener("click", () => changeYardLine(n)));
+$("firstButton").addEventListener("click", firstDown);
+$("goalButton").addEventListener("click", toggleGoal);
+$("ownButton").addEventListener("click", () => setSide("OWN"));
+$("oppButton").addEventListener("click", () => setSide("OPP"));
+$("yardSlider").addEventListener("input", e => setYardLine(e.target.value));
+
+addEventListener("resize", fit);
+addEventListener("orientationchange", () => setTimeout(fit, 250));
+if (sideways.addEventListener) sideways.addEventListener("change", () => requestAnimationFrame(fit));
+
+/* keep the screen awake on the sideline where the phone allows it */
+let lock = null;
+async function stayAwake() {
+  try { if (navigator.wakeLock && document.visibilityState === "visible") lock = await navigator.wakeLock.request("screen"); }
+  catch (e) {}
+}
+document.addEventListener("visibilitychange", stayAwake);
+document.addEventListener("click", () => { if (!lock || lock.released) stayAwake(); });
+
+function start(data) {
+  let saved = data && data.s;
+  if (!saved) { try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} }
+  load(saved);
+  updateDisplay();
+  requestAnimationFrame(fit);
+  stayAwake();
+}
+window.claude?.hot?.snapshot?.(() => ({ s }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
